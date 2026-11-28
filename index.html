@@ -125,7 +125,7 @@ h2{font-size:16px;margin:22px 2px 8px}
 <script>
 var DB_URL='https://turnos-del-coche-default-rtdb.europe-west1.firebasedatabase.app';
 var DN=['Lun','Mar','Mié','Jue','Vie'],MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-var ANCHOR=new Date(2025,11,29),MAXW=52;
+var ANCHOR=new Date(2025,11,29),MAXW=104;
 var SEED_DAYS={"2026-11-23":{single:"Adolfo",force:"Victor"},"2026-11-24":{force:"Dani"},"2026-11-25":{force:"Adolfo"},"2026-11-26":{force:"Dani"},"2026-11-27":{force:"Victor"},"2026-11-30":{single:"Victor"}};
 var SEED_PEOPLE={p_dani:{name:'Dani',ci:0,logo:'vw',from:'2000-01-01',to:'',ord:0},p_victor:{name:'Victor',ci:1,logo:'bmw',from:'2000-01-01',to:'',ord:1},p_adolfo:{name:'Adolfo',ci:2,logo:'alfa',from:'2000-01-01',to:'',ord:2}};
 var days={},people={},PB={},week=0,useDb=false,openK='',me='',pend=0,seeded=false,seededP=false;
@@ -135,6 +135,8 @@ function fmt(d){return d.getDate()+' '+MN[d.getMonth()];}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var FIX={};
 ['2026-01-01','2026-01-02','2026-01-05','2026-01-06','2026-03-30','2026-03-31','2026-04-01','2026-04-02','2026-04-03','2026-04-06','2026-05-01','2026-05-15','2026-06-04','2026-07-31','2026-08-31','2026-10-12','2026-11-02','2026-12-07','2026-12-08','2026-12-23','2026-12-24','2026-12-25','2026-12-28','2026-12-29','2026-12-30','2026-12-31'].forEach(function(k){FIX[k]='Festivo';});
+// 2027 (Castilla-La Mancha, DOCM/BOE): Año Nuevo, Reyes, Jueves y Viernes Santo, Corpus, Día de CLM, Fiesta Nacional, Todos los Santos, Constitución, Inmaculada
+['2027-01-01','2027-01-06','2027-03-25','2027-03-26','2027-05-27','2027-05-31','2027-10-12','2027-11-01','2027-12-06','2027-12-08'].forEach(function(k){FIX[k]='Festivo';});
 for(var n=3;n<=28;n++){var dt=new Date(2026,7,n),g=dt.getDay();if(g>0&&g<6)FIX[key(dt)]=n>=24?'Vacaciones flex':'Vacaciones de empresa';}
 // ---- personas ----
 function ppl(){
@@ -216,6 +218,7 @@ function logoBuiltin(p){
 
 
 
+
 function $(id){return document.getElementById(id);}
 function setSt(t,ok){var s=$('st');s.textContent=t||'';s.className=ok?'ok':'';}
 function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true;},3800);}
@@ -262,7 +265,7 @@ function render(){
   $('prev').disabled=week===0;$('next').disabled=week===MAXW;
   var cur=list.filter(function(p){return !p.to||p.to>tk;});
   $('me').innerHTML='<span>Yo soy</span>'+cur.map(function(p){return '<button class="pp'+(me===p.name?' sel':'')+'" data-t="m" data-p="'+esc(p.name)+'" data-pid="'+p.id+'" style="'+sty(p.name)+'" aria-pressed="'+(me===p.name)+'">'+esc(p.name)+'</button>';}).join('');
-  var wm=list.filter(function(p){return p.from<=fk&&(!p.to||p.to>mk);}),wc={};
+  var wm=list.filter(function(p){return p.from<=fk&&(!p.to||p.to>mk)&&!(week>=curW&&p.to&&p.to<=tk);}),wc={};
   ds.forEach(function(d){if(d.drv)wc[d.drv]=(wc[d.drv]||0)+1;});
   $('sum').innerHTML=wm.map(function(p){return '<span style="'+sty(p.name)+'"><i></i>'+esc(p.name)+' <b>'+(wc[p.name]||0)+'</b></span>';}).join('');
   $('days').innerHTML=ds.map(function(d){
@@ -302,14 +305,16 @@ function openMenu(el){
   m.style.left=l+'px';m.style.top=t+'px';
 }
 function lpCancel(){clearTimeout(lpT);}
-document.addEventListener('pointerdown',function(e){
-  var el=e.target.closest('[data-pid]');if(!el)return;
-  lpDone=false;lpEl=el;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);
-  lpT=setTimeout(function(){lpDone=true;openMenu(el);},600);
-});
-document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-lpX)>10||Math.abs(e.clientY-lpY)>10)lpCancel();});
-['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){lpCancel();if(lpDone)setTimeout(function(){lpDone=false;},400);});});
-window.addEventListener('scroll',lpCancel,true);
+function lpStart(el,x,y){lpDone=false;lpEl=el;lpX=x;lpY=y;clearTimeout(lpT);lpT=setTimeout(function(){lpDone=true;openMenu(el);},550);}
+function lpEnd(){lpCancel();if(lpDone)setTimeout(function(){lpDone=false;},450);}
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='touch')return;var el=e.target.closest('[data-pid]');if(el)lpStart(el,e.clientX,e.clientY);});
+document.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;if(Math.abs(e.clientX-lpX)>10||Math.abs(e.clientY-lpY)>10)lpCancel();});
+document.addEventListener('pointerup',function(e){if(e.pointerType!=='touch')lpEnd();});
+document.addEventListener('pointercancel',function(e){if(e.pointerType!=='touch')lpEnd();});
+document.addEventListener('touchstart',function(e){var el=e.target.closest&&e.target.closest('[data-pid]');if(el&&e.touches.length===1)lpStart(el,e.touches[0].clientX,e.touches[0].clientY);else lpCancel();},{passive:true});
+document.addEventListener('touchmove',function(e){var t=e.touches[0];if(t&&(Math.abs(t.clientX-lpX)>12||Math.abs(t.clientY-lpY)>12))lpCancel();},{passive:true});
+document.addEventListener('touchend',function(e){var was=lpDone;lpEnd();if(was&&e.cancelable)e.preventDefault();},{passive:false});
+document.addEventListener('touchcancel',function(){lpEnd();},{passive:true});
 document.addEventListener('contextmenu',function(e){var el=e.target.closest('[data-pid]');if(el){e.preventDefault();lpDone=true;openMenu(el);setTimeout(function(){lpDone=false;},400);}});
 document.addEventListener('click',function(e){if(lpDone&&lpEl&&e.target.closest('[data-pid]')===lpEl){lpDone=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 // ---- clics ----
@@ -321,8 +326,8 @@ document.addEventListener('click',function(e){
   if(t==='del'){
     var id=b.dataset.id,p=people[id];closeMenu();if(!p)return;
     if(ppl().filter(function(x){return !x.to;}).length<=2){toast('Hace falta al menos dos personas');return;}
-    if(!confirm('¿Eliminar a '+p.name+'? Los turnos se reorganizan desde mañana.'))return;
-    var o=JSON.parse(JSON.stringify(p));o.to=key(addD(new Date(),1));
+    if(!confirm('¿Eliminar a '+p.name+'? Los turnos se reorganizan desde hoy.'))return;
+    var o=JSON.parse(JSON.stringify(p));o.to=key(new Date());
     if(me===p.name){me='';try{localStorage.setItem('turnos-me','');}catch(x){}}
     setPerson(id,o);toast(p.name+' eliminado. Turnos reorganizados.');return;
   }
