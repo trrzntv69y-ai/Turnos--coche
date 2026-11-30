@@ -372,7 +372,11 @@ $('mdSave').onclick=function(){
 $('mdName').addEventListener('keydown',function(e){if(e.key==='Enter')$('mdSave').click();});
 // ---- arranque ----
 try{me=localStorage.getItem('turnos-me')||'';}catch(e){me='';}
-week=Math.max(0,Math.min(MAXW,Math.floor((new Date()-ANCHOR)/(7*864e5))));
+// De sábado a domingo se abre ya en la semana siguiente
+function defaultWeek(){var n=new Date(),w=Math.floor((n-ANCHOR)/(7*864e5)),g=n.getDay();if(g===0||g===6)w++;return Math.max(0,Math.min(MAXW,w));}
+var defWeek=defaultWeek();week=defWeek;
+function syncWeek(){var d=defaultWeek();if(d!==defWeek){if(week===defWeek){week=d;openK='';render();}defWeek=d;}}
+setInterval(syncWeek,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)syncWeek();});
 loadLocal();ppl();if(me&&!PB[me])me='';render();
 if(DB_URL){DB_URL=DB_URL.replace(/\/+$/,'');useDb=true;setSt('Conectando…');pull();setInterval(pull,5000);document.addEventListener('visibilitychange',function(){if(!document.hidden)pull();});}
 else setSt('Sin configurar: solo en este dispositivo');
